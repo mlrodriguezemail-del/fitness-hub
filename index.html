@@ -455,7 +455,7 @@ function tallyControls(box,kind,idx,unitLabel,ph,apply){
     const chips=el("div",{class:"chips"});
     for(const m of meals){
       chips.append(el("button",{type:"button",onclick:()=>tap(m[field])},m.name+" ",el("b",{text:"+"+m[field]+unitLabel})));
-      if(m.half!==false){const h=Math.round(m[field]/2);chips.append(el("button",{type:"button",onclick:()=>tap(h)},"½ "+m.name+" ",el("b",{text:"+"+h+unitLabel})))}
+      if(m.half!==false){const h=Math.round(m[field]/2);chips.append(el("button",{type:"button",onclick:()=>tap(h)},(m.halfName||("½ "+m.name))+" ",el("b",{text:"+"+h+unitLabel})))}
     }
     box.append(el("div",{class:"eyebrow",text:"Our meals"}),chips);
   }
@@ -479,7 +479,7 @@ function renderMeals(l){
   const chips=el("div",{class:"chips"});
   for(const m of meals){
     chips.append(el("button",{type:"button",onclick:()=>both(m.cal,m.protein)},m.name+" ",el("b",{text:m.cal+" cal · "+m.protein+" g"})));
-    if(m.half!==false){const hc=Math.round(m.cal/2),hp=Math.round(m.protein/2);chips.append(el("button",{type:"button",onclick:()=>both(hc,hp)},"½ "+m.name+" ",el("b",{text:hc+" cal · "+hp+" g"})))}
+    if(m.half!==false){const hc=Math.round(m.cal/2),hp=Math.round(m.protein/2);chips.append(el("button",{type:"button",onclick:()=>both(hc,hp)},(m.halfName||("½ "+m.name))+" ",el("b",{text:hc+" cal · "+hp+" g"})))}
   }
   box.append(chips);
   const undo=el("button",{class:"btn",type:"button",disabled:!getStack("madds").length},"Undo last meal");
