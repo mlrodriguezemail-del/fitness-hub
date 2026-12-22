@@ -377,8 +377,8 @@ const HABITS=[
 const REST="Feeling run down? A 30 min walk counts, and sleep comes first";
 const DEFAULT_TARGETS={
   people:{
-    maria:{name:"Maria",protein:"120 g, about 4 palms",steps:"6,000 steps (adjusts after week 1)",workout:"Planned movement for the day",workoutByDay:["Group workout, 5am","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","30 min walk or active family time","30 min walk or active family time"],treats:"Nothing outside the bank of 3. No chips or cookies at home",bed:"Lights out by 9:30",water:"80 oz, 4 bottles",treatBank:3,measure:"waist",measureLabel:"Narrowest waist",measureEvery:"Measure every other week, morning before eating"},
-    freddy:{name:"Freddy",protein:"150 g, logged in the app (about 1,950 cal day)",steps:"10,000 steps, Apple Watch on",workout:"Planned movement for the day",workoutByDay:["Easy group run, keep it easy","Strength, lower body and core, 5am","Run with the pace buddy, moderate effort","Strength, upper or full body, 5am","Long run","F3, 7am","Pickup soccer"],restNote:"Wrecked? Drop a run for a 30 min walk, never strength or sleep. Every 4th week is a lighter week, fewer sets",treats:"Nothing outside the bank of 3. No afternoon pretzels or cookies, no 2am snacks. Tacos aren't treats",bed:"Lights out between 9 and 9:30, not optional",water:"100 oz",treatBank:3,measure:"belly",measureLabel:"Waist at belly button",measureEvery:"Measure Friday mornings before the run"}
+    maria:{name:"Maria",protein:"120 g, about 4 palms",steps:"6,000 steps (adjusts after week 1)",workout:"Planned movement for the day",workoutByDay:["Group workout, 5am","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","30 min walk or active family time","30 min walk or active family time"],treats:"Nothing outside the bank of 3. No chips or cookies at home",bed:"Heading to bed 8:00, lights out by 8:30",water:"80 oz, 4 bottles",treatBank:3,measure:"waist",measureLabel:"Narrowest waist",measureEvery:"Measure every other week, morning before eating"},
+    freddy:{name:"Freddy",protein:"150 g, logged in the app (about 1,950 cal day)",steps:"10,000 steps, Apple Watch on",workout:"Planned movement for the day",workoutByDay:["Easy group run, keep it easy","Strength, lower body and core, 5am","Run with the pace buddy, moderate effort","Strength, upper or full body, 5am","Long run","F3, 7am","Pickup soccer"],restNote:"Wrecked? Drop a run for a 30 min walk, never strength or sleep. Every 4th week is a lighter week, fewer sets",treats:"Nothing outside the bank of 3. No afternoon pretzels or cookies, no 2am snacks. Tacos aren't treats",bed:"Heading to bed 8:00, lights out by 8:30, not optional",water:"100 oz",treatBank:3,measure:"belly",measureLabel:"Waist at belly button",measureEvery:"Measure Friday mornings before the run"}
   },
   rewards:[{name:"Nice coffee machine",points:500},{name:"Dining room table",points:1500}]
 };
@@ -570,43 +570,62 @@ function stepsTarget(p,d){const t=T(p,d);if(t.stepsByDay){const v=t.stepsByDay[(
 // lights out target, like "Lights out by 9:30" or "9:15 to 9:30" -> the latest time, as minutes after noon
 function bedTarget(p){const all=[...(T(p).bed||"").matchAll(/(\d{1,2}):(\d{2})/g)];if(!all.length)return null;const m=all[all.length-1];return (Number(m[1])%12)*60+Number(m[2])}
 function minsAfterNoon(t){const [h,m]=t.split(":").map(Number);return ((h+12)%24)*60+m}
+// Sleep times (changed 2026-12-22): each night you log Heading to bed and Lights out that same night,
+// stored together in bedTime as "HH:MM|HH:MM" (heading to bed|lights out). Each morning you log Woke up.
+// Older entries are a single "HH:MM" meaning last night's bedtime entered that morning.
+function bedParts(v){if(v&&String(v).includes("|")){const a=String(v).split("|");return{isNew:true,up:a[0]||null,out:a[1]||null}}return{isNew:false,up:null,out:null,old:v||null}}
+function packBed(up,out){return (up||out)?(up||"")+"|"+(out||""):null}
+// hours slept the night before date d (lights out the evening before to waking up on d)
+function sleepHrs(p,d){
+  const l=logOf(p,d),pb=bedParts(logOf(p,addDays(d,-1)).bedTime);
+  if(pb.isNew&&pb.out&&l.wakeTime)return hoursBetween(pb.out,l.wakeTime);
+  const cb=bedParts(l.bedTime);
+  if(!cb.isNew&&cb.old&&l.wakeTime)return hoursBetween(cb.old,l.wakeTime);
+  return null;
+}
 function renderSleep(l){
   const box=document.getElementById("sleep");
   if(box.contains(document.activeElement))return;
   box.replaceChildren();
-  const mk=(id,lab,key,type,ph)=>{
+  const bp=bedParts(l.bedTime);
+  const mk=(id,lab,key,type,ph,getv,setv)=>{
     type=type||"time";
-    const inp=el("input",{id,type,inputmode:type==="number"?"numeric":null,placeholder:ph||null,value:l[key]!=null?String(l[key]):"",disabled:!canWrite()});
+    const cur0=getv?getv(l):(l[key]!=null?l[key]:"");
+    const inp=el("input",{id,type,inputmode:type==="number"?"numeric":null,placeholder:ph||null,value:cur0!=null?String(cur0):"",disabled:!canWrite()});
     // Save only when the person is done with the field (tapping Done or moving on).
     // iPhone time wheels fire "change" every time the wheel stops, which saved and closed the picker mid-scroll.
     inp.addEventListener("blur",()=>{
       const v=inp.value===""?null:(type==="number"?Number(inp.value):inp.value);
-      const cur=logOf(who,selDate)[key];
-      if((cur==null?null:cur)===v)return;
-      const n=JSON.parse(JSON.stringify(logOf(who,selDate)));
-      n.person=who;n.date=selDate;n.h=n.h||{};n[key]=v;
+      const base=logOf(who,selDate);
+      const cur=getv?getv(base):base[key];
+      if(((cur===""||cur==null)?null:cur)===v)return;
+      const n=JSON.parse(JSON.stringify(base));
+      n.person=who;n.date=selDate;n.h=n.h||{};
+      if(setv)setv(n,v);else n[key]=v;
       if(key==="cal"&&v!=null){const r=calRange(who);if(r)n.h.calories=v<=r.max}
       if(key==="steps"&&v!=null){const t=stepsTarget(who,selDate);if(t)n.h.steps=v>=t}
+      // Lights out logged tonight scores tonight's Lights out habit.
+      if(key==="lightsOut"){const tgt=bedTarget(who);const o=bedParts(n.bedTime).out;if(tgt!=null&&o)n.h.bed=minsAfterNoon(o)<=tgt;else if(!o)n.h.bed=false}
       saveLog(n);
-      // Bedtime logged this morning belongs to last night: it decides yesterday's Lights out habit.
-      if(key==="bedTime"&&v){
-        const tgt=bedTarget(who),prev=addDays(selDate,-1);
-        if(tgt!=null&&prev>="2026-10-05"){const y=JSON.parse(JSON.stringify(logOf(who,prev)));y.person=who;y.date=prev;y.h=y.h||{};y.h.bed=minsAfterNoon(v)<=tgt;saveLog(y)}
-      }
     });
     return el("label",{for:id},lab,inp);
   };
   const st=stepsTarget(who,selDate);
+  const upGet=x=>bedParts(x.bedTime).up||"",outGet=x=>bedParts(x.bedTime).out||"";
+  const upSet=(n,v)=>{n.bedTime=packBed(v,bedParts(n.bedTime).out)};
+  const outSet=(n,v)=>{n.bedTime=packBed(bedParts(n.bedTime).up,v)};
   box.append(el("div",{class:"eyebrow",text:"Your numbers today"}),
     el("div",{class:"sleep"},
       mk("s_steps","Steps (from your phone)","steps","number",st?st.toLocaleString():""),
-      mk("s_bed","Went to bed last night","bedTime"),
-      mk("s_wake","Woke up","wakeTime")));
+      mk("s_up","Heading to bed tonight","headToBed","time",null,upGet,upSet),
+      mk("s_out","Lights out tonight","lightsOut","time",null,outGet,outSet),
+      mk("s_wake","Woke up this morning","wakeTime")));
   const notes=el("div",{style:"display:grid;gap:4px"});
   if(st&&l.steps!=null)notes.append(el("div",{class:"hrs",style:"color:"+(l.steps>=st?"var(--good)":"var(--muted)"),text:l.steps>=st?"✓ Steps goal hit ("+st.toLocaleString()+").":(st-l.steps).toLocaleString()+" steps short of "+st.toLocaleString()+"."}));
-  const h=hoursBetween(l.bedTime,l.wakeTime);
-  if(l.bedTime&&addDays(selDate,-1)>="2026-10-05"){const tgt=bedTarget(who);notes.append(el("div",{class:"hrs",text:(h!=null?"About "+(Math.round(h*4)/4)+" hours of sleep. ":"")+(tgt!=null?(minsAfterNoon(l.bedTime)<=tgt?"✓ In bed on time last night, so yesterday's Lights out is checked.":"Bed was after your target, so yesterday's Lights out isn't checked."):"")}))}
-  notes.append(el("div",{class:"hrs",text:"Enter steps at the end of the day and the habit checks itself. Bedtime is last night's, so it scores yesterday."}));
+  const h=sleepHrs(who,selDate);
+  if(h!=null)notes.append(el("div",{class:"hrs",text:"About "+(Math.round(h*4)/4)+" hours of sleep last night."}));
+  if(bp.isNew&&bp.out){const tgt=bedTarget(who);if(tgt!=null)notes.append(el("div",{class:"hrs",text:minsAfterNoon(bp.out)<=tgt?"✓ Lights out on time tonight, so today's Lights out is checked.":"Lights out was after your target, so today's Lights out isn't checked."}))}
+  notes.append(el("div",{class:"hrs",text:"Each night enter when you head to bed and when the lights go out. Each morning enter when you woke up. Enter steps at the end of the day and the habit checks itself."}));
   box.append(notes);
 }
 function allPts(){return Object.values(logs).filter(l=>PEOPLE.includes(l.person)).reduce((n,l)=>n+pts(l),0)}
@@ -1103,7 +1122,7 @@ function renderProgress(){
   for(const m of weeks.slice().reverse()){
     const ls=[0,1,2,3,4,5,6].map(i=>logOf(who,addDays(m,i)));
     const cal=avg(ls.map(l=>l.cal).filter(v=>v!=null)),pro=avg(ls.map(l=>l.protein).filter(v=>v!=null));
-    const sl=avg(ls.map(l=>hoursBetween(l.bedTime,l.wakeTime)).filter(v=>v!=null));
+    const sl=avg([0,1,2,3,4,5,6].map(i=>sleepHrs(who,addDays(m,i))).filter(v=>v!=null));
     const ci=checkins[who+"_"+m]||{};
     tb.append(el("tr",null,el("td",{text:shortDate(m)}),el("td",{text:wkPts(who,m)+"/"+MAXWEEK}),el("td",{text:cal==null?"":Math.round(cal).toLocaleString()}),el("td",{text:pro==null?"":Math.round(pro)+" g"}),el("td",{text:sl==null?"":sl.toFixed(1)+" h"}),el("td",{text:String(ls.reduce((n,l)=>n+(l.treats||0),0))}),el("td",{text:ci.energy?ci.energy+"/5":""}),el("td",{text:ci.hunger?ci.hunger+"/5":""})));
   }
