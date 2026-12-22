@@ -620,6 +620,12 @@ function renderSleep(l){
       mk("s_up","Heading to bed tonight","headToBed","time",null,upGet,upSet),
       mk("s_out","Lights out tonight","lightsOut","time",null,outGet,outSet),
       mk("s_wake","Woke up this morning","wakeTime")));
+  // Freddy's daily 10 minute meditation (added 2026-12-22): a check off kept in the meditate field Sofia's page already uses; it is not part of the Habit Cup points.
+  if(who==="freddy"){
+    const cb=el("input",{id:"s_med",type:"checkbox",disabled:!canWrite()});cb.checked=!!(l.h&&l.h.meditate);
+    cb.addEventListener("change",()=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.h.meditate=cb.checked;saveLog(n)});
+    box.append(el("label",{for:"s_med",style:"display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;font-weight:600"},cb,"10 minute meditation walk done today"));
+  }
   const notes=el("div",{style:"display:grid;gap:4px"});
   if(st&&l.steps!=null)notes.append(el("div",{class:"hrs",style:"color:"+(l.steps>=st?"var(--good)":"var(--muted)"),text:l.steps>=st?"✓ Steps goal hit ("+st.toLocaleString()+").":(st-l.steps).toLocaleString()+" steps short of "+st.toLocaleString()+"."}));
   const h=sleepHrs(who,selDate);
