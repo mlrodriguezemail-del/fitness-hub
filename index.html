@@ -625,6 +625,9 @@ function renderSleep(l){
   const h=sleepHrs(who,selDate);
   if(h!=null)notes.append(el("div",{class:"hrs",text:"About "+(Math.round(h*4)/4)+" hours of sleep last night."}));
   if(bp.isNew&&bp.out){const tgt=bedTarget(who);if(tgt!=null)notes.append(el("div",{class:"hrs",text:minsAfterNoon(bp.out)<=tgt?"✓ Lights out on time tonight, so today's Lights out is checked.":"Lights out was after your target, so today's Lights out isn't checked."}))}
+  const wg=/(\d{1,2}):(\d{2})/.exec(T(who).wake||"");
+  if(wg&&l.wakeTime){const [wh,wm]=l.wakeTime.split(":").map(Number);const ok=(wh*60+wm)<=(Number(wg[1])*60+Number(wg[2]));notes.append(el("div",{class:"hrs",style:"color:"+(ok?"var(--good)":"var(--muted)"),text:ok?"✓ Up by "+T(who).wake+" this morning.":"Wake goal is "+T(who).wake+"."}))}
+  else if(wg)notes.append(el("div",{class:"hrs",text:"Wake goal: "+T(who).wake+"."}));
   notes.append(el("div",{class:"hrs",text:"Each night enter when you head to bed and when the lights go out. Each morning enter when you woke up. Enter steps at the end of the day and the habit checks itself."}));
   box.append(notes);
 }
