@@ -84,9 +84,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--pine);outline-o
 .habit .t{font-weight:600}
 .habit .d{font-size:13px;color:var(--muted)}
 .habit:disabled{cursor:default}
-.sleep{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.sleep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:12px}
 .sleep label,.form label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
-.sleep input,.form input{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.sleep input,.form input{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.sleep label{min-width:0}
+.sleep input[type=time],.sleep input[type=number]{-webkit-appearance:none;appearance:none;display:block;min-height:40px;line-height:1.2}
+.sleep input[type=time]::-webkit-date-and-time-value{text-align:left;min-width:0}
 .sleep .hrs{grid-column:1/-1;font-size:13px;color:var(--muted)}
 .streak{font-size:13px;color:var(--muted);margin-top:8px}
 .goal{margin-top:14px;display:grid;gap:6px}
