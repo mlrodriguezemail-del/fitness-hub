@@ -98,8 +98,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--pine);outline-o
 .goalrow input{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
 .daytotal{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;color:var(--muted);font-size:14px}
 
-/* treats */
-.treats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .tok{width:30px;height:30px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:15px}
 .tok.used{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
 .tok.over{border-style:solid;border-color:var(--warn);color:var(--warn);font-weight:700}
@@ -296,10 +294,6 @@ svg text{fill:var(--muted);font-size:11px;font-family:var(--body)}
       <div class="protein" id="protein"></div>
       <div class="protein" id="water"></div>
       <div class="daytotal"><span id="dayLabel"></span><span class="num" id="dayPts"></span></div>
-      <div style="margin-top:18px">
-        <div class="eyebrow">Treat bank this week</div>
-        <div class="treats" id="treats"></div>
-      </div>
     </section>
 
     <section class="panel" aria-labelledby="rewH">
@@ -309,10 +303,9 @@ svg text{fill:var(--muted);font-size:11px;font-family:var(--body)}
       <div style="margin-top:18px">
         <div class="eyebrow">How scoring works</div>
         <div class="rules">
-          <p>Same seven habits, same one point each, so 49 is a perfect week. The targets behind each habit come from your own plan, so a point means the same effort for both of you.</p>
+          <p>Same six habits, same one point each, so 42 is a perfect week. The targets behind each habit come from your own plan, so a point means the same effort for both of you.</p>
           <p>Today's movement is whatever your plan says for that day. If you're run down, the recovery swap listed under it still earns the point. Sleep always beats a hard workout.</p>
           <p>Weeks run Monday to Sunday. Whoever has fewer points on Sunday night plans date night for the winner.</p>
-          <p>Treats on plan means nothing sweet or fried outside your bank of 3. Chips and cookies stay out of the house.</p>
         </div>
       </div>
     </section>
@@ -348,7 +341,7 @@ svg text{fill:var(--muted);font-size:11px;font-family:var(--body)}
     <div class="pggrid" id="pgCharts"></div>
     <section class="panel" aria-labelledby="pgHabH">
       <h2 id="pgHabH">Habits, week by week</h2>
-      <div class="sub">Percent of the 49 possible points each week, both of you.</div>
+      <div class="sub">Percent of the 42 possible points each week, both of you.</div>
       <div id="pgWeekly"></div>
       <div id="pgConsistency"></div>
     </section>
@@ -367,15 +360,14 @@ const HABITS=[
   {k:"calories",t:"Calories"},
   {k:"steps",t:"Steps"},
   {k:"workout",t:"Today's movement"},
-  {k:"treats",t:"Treats on plan"},
   {k:"bed",t:"Lights out on time"},
   {k:"water",t:"Water"}
 ];
 const REST="Feeling run down? A 30 min walk counts, and sleep comes first";
 const DEFAULT_TARGETS={
   people:{
-    maria:{name:"Maria",protein:"120 g, about 4 palms",steps:"6,000 steps (adjusts after week 1)",workout:"Planned movement for the day",workoutByDay:["Group workout, 5am","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","30 min walk or active family time","30 min walk or active family time"],treats:"Nothing outside the bank of 3. No chips or cookies at home",bed:"Heading to bed 8:00, lights out by 8:30",water:"80 oz, 4 bottles",treatBank:3,measure:"waist",measureLabel:"Narrowest waist",measureEvery:"Measure every other week, morning before eating"},
-    freddy:{name:"Freddy",protein:"150 g, logged in the app (about 1,950 cal day)",steps:"10,000 steps, Apple Watch on",workout:"Planned movement for the day",workoutByDay:["Easy group run, keep it easy","Strength, lower body and core, 5am","Run with the pace buddy, moderate effort","Strength, upper or full body, 5am","Long run","F3, 7am","Pickup soccer"],restNote:"Wrecked? Drop a run for a 30 min walk, never strength or sleep. Every 4th week is a lighter week, fewer sets",treats:"Nothing outside the bank of 3. No afternoon pretzels or cookies, no 2am snacks. Tacos aren't treats",bed:"Heading to bed 8:00, lights out by 8:30, not optional",water:"100 oz",treatBank:3,measure:"belly",measureLabel:"Waist at belly button",measureEvery:"Measure Friday mornings before the run"}
+    maria:{name:"Maria",protein:"120 g, about 4 palms",steps:"6,000 steps (adjusts after week 1)",workout:"Planned movement for the day",workoutByDay:["Group workout, 5am","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","30 min walk or active family time","30 min walk or active family time"],bed:"Heading to bed 8:00, lights out by 8:30",water:"80 oz, 4 bottles",measure:"waist",measureLabel:"Narrowest waist",measureEvery:"Measure every other week, morning before eating"},
+    freddy:{name:"Freddy",protein:"150 g, logged in the app (about 1,950 cal day)",steps:"10,000 steps, Apple Watch on",workout:"Planned movement for the day",workoutByDay:["Easy group run, keep it easy","Strength, lower body and core, 5am","Run with the pace buddy, moderate effort","Strength, upper or full body, 5am","Long run","F3, 7am","Pickup soccer"],restNote:"Wrecked? Drop a run for a 30 min walk, never strength or sleep. Every 4th week is a lighter week, fewer sets",bed:"Heading to bed 8:00, lights out by 8:30, not optional",water:"100 oz",measure:"belly",measureLabel:"Waist at belly button",measureEvery:"Measure Friday mornings before the run"}
   },
   rewards:[]
 };
@@ -417,7 +409,6 @@ function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(
 function logOf(p,d){return logs[p+"_"+d]||{person:p,date:d,h:{},treats:0}}
 function pts(l){return HABITS.reduce((n,h)=>n+(l.h&&l.h[h.k]?1:0),0)}
 function weekPts(p){return week.reduce((n,d)=>n+pts(logOf(p,d)),0)}
-function weekTreats(p){return week.reduce((n,d)=>n+(logOf(p,d).treats||0),0)}
 function streak(p){
   const d=parse(todayStr); let n=0;
   if(pts(logOf(p,iso(d)))<MAXDAY-1) d.setDate(d.getDate()-1);
@@ -670,12 +661,6 @@ function toggle(k){
   l.h=l.h||{}; if(inLifts(k))setCheck(l,k,!isOn(l,k)); else l.h[k]=!l.h[k]; l.person=who; l.date=selDate;
   saveLog(l);
 }
-function treat(delta){
-  if(!canWrite())return;
-  const l=JSON.parse(JSON.stringify(logOf(who,selDate)));
-  l.treats=Math.max(0,(l.treats||0)+delta); l.h=l.h||{};
-  saveLog(l);
-}
 
 function render(){
   const root=document.documentElement.style;
@@ -726,16 +711,6 @@ function render(){
   renderSleep(l);
   document.getElementById("dayLabel").textContent=(selDate===todayStr?"Today":nice(selDate))+", "+tg.name+(selDate>todayStr?" (looking ahead, nothing to log yet)":"");
   document.getElementById("dayPts").textContent=pts(l)+" of "+MAXDAY+" points";
-
-  // treats
-  const tr=document.getElementById("treats"); tr.replaceChildren();
-  const bank=tg.treatBank||3, used=weekTreats(who);
-  for(let i=0;i<Math.max(bank,used);i++){
-    tr.append(el("span",{class:"tok"+(i<used?(i<bank?" used":" over"):""),"aria-hidden":"true",text:i>=bank?"!":""}));
-  }
-  tr.append(el("span",{class:"num",style:"color:var(--muted);font-size:14px",text:used+" of "+bank+" used"}));
-  tr.append(el("button",{class:"btn",disabled:!canWrite(),onclick:()=>treat(1)},"I had a planned treat"));
-  if((logOf(who,selDate).treats||0)>0) tr.append(el("button",{class:"btn",disabled:!canWrite(),onclick:()=>treat(-1)},"Undo"));
 
   // rewards
   const rw=document.getElementById("rewards"); rw.replaceChildren();
@@ -1122,7 +1097,7 @@ function renderProgress(){
   // weekly averages
   const abox=document.getElementById("pgAvg");abox.replaceChildren();
   const t=el("table",{class:"avg num"});
-  t.append(el("thead",null,el("tr",null,...["Week of","Points","Calories","Protein","Sleep","Treats","Energy","Hunger"].map(h=>el("th",{scope:"col",text:h})))));
+  t.append(el("thead",null,el("tr",null,...["Week of","Points","Calories","Protein","Sleep","Energy","Hunger"].map(h=>el("th",{scope:"col",text:h})))));
   const tb=el("tbody");
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   for(const m of weeks.slice().reverse()){
@@ -1130,7 +1105,7 @@ function renderProgress(){
     const cal=avg(ls.map(l=>l.cal).filter(v=>v!=null)),pro=avg(ls.map(l=>l.protein).filter(v=>v!=null));
     const sl=avg([0,1,2,3,4,5,6].map(i=>sleepHrs(who,addDays(m,i))).filter(v=>v!=null));
     const ci=checkins[who+"_"+m]||{};
-    tb.append(el("tr",null,el("td",{text:shortDate(m)}),el("td",{text:wkPts(who,m)+"/"+MAXWEEK}),el("td",{text:cal==null?"":Math.round(cal).toLocaleString()}),el("td",{text:pro==null?"":Math.round(pro)+" g"}),el("td",{text:sl==null?"":sl.toFixed(1)+" h"}),el("td",{text:String(ls.reduce((n,l)=>n+(l.treats||0),0))}),el("td",{text:ci.energy?ci.energy+"/5":""}),el("td",{text:ci.hunger?ci.hunger+"/5":""})));
+    tb.append(el("tr",null,el("td",{text:shortDate(m)}),el("td",{text:wkPts(who,m)+"/"+MAXWEEK}),el("td",{text:cal==null?"":Math.round(cal).toLocaleString()}),el("td",{text:pro==null?"":Math.round(pro)+" g"}),el("td",{text:sl==null?"":sl.toFixed(1)+" h"}),el("td",{text:ci.energy?ci.energy+"/5":""}),el("td",{text:ci.hunger?ci.hunger+"/5":""})));
   }
   if(!weeks.length)tb.append(el("tr",null,el("td",{colspan:8,text:"Starts Monday, October 5."})));
   t.append(tb);abox.append(t);
