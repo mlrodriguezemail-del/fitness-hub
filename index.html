@@ -243,6 +243,37 @@ svg text{fill:var(--muted);font-size:11px;font-family:var(--body)}
 .rules{color:var(--muted);font-size:14px;display:grid;gap:6px;margin-top:8px}
 .rules p{margin:0}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
+
+/* 2027 look (matches the Rodriguez 2027 Hub), emerald so we know we're in the Habit Cup */
+:root:root:root{color-scheme:dark;--bg:#05221c;--surface:rgba(255,255,255,.09);--sunk:rgba(0,0,0,.26);--ink:#f1fbf6;--muted:#a9cabd;--line:rgba(255,255,255,.15);
+--pine:#8ff0c4;--maria:#ffab66;--maria-soft:rgba(255,171,102,.2);--freddy:#8fbaff;--freddy-soft:rgba(143,186,255,.2);--good:#6fe3a5;--warn:#ffc766}
+html:root{color-scheme:dark;background:#05221c}
+body{background:transparent;font-family:"Avenir Next",var(--body);min-height:100vh}
+body:before{content:"";position:fixed;inset:-8vmax;z-index:-2;background:radial-gradient(52vw 44vw at 6% -4%,rgba(88,230,170,.45),transparent 64%),radial-gradient(48vw 48vw at 104% 28%,rgba(24,166,150,.6),transparent 62%),radial-gradient(60vw 50vw at 26% 112%,rgba(150,190,70,.35),transparent 64%),linear-gradient(165deg,#0c4a39,#073127 45%,#031713)}
+body:after{content:"";position:fixed;z-index:-1;width:190px;height:190px;right:-60px;top:-50px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 34% 28%,#eafff4,#4ed39b 30%,#11634b 68%,#04140f);box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 90px rgba(88,230,170,.35);opacity:.55}
+.panel,.rem{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.055) 42%,rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.13);border-top-color:rgba(255,255,255,.38);border-left-color:rgba(255,255,255,.24);border-radius:26px;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -18px 40px rgba(0,0,0,.14),0 24px 48px -16px rgba(0,0,0,.65)}
+.train{border-color:var(--accent)}
+.player,.habit,.protein,.runbox,.video,.wt,.ms .tile,.note{border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 20px -12px rgba(0,0,0,.7)}
+h1{background:linear-gradient(180deg,#fff,#c4f7dd 60%,#5fe0a8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(0,0,0,.45))}
+.seg,.tabs{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:inset 0 3px 8px rgba(0,0,0,.35)}
+.seg button[aria-pressed="true"],.tabs button[aria-selected="true"]{background:linear-gradient(180deg,#f8fffb,#cdeedd);color:#06291f;box-shadow:0 4px 0 rgba(0,0,0,.25),0 10px 24px -6px rgba(95,224,168,.6)}
+.seg button[data-p="maria"][aria-pressed="true"]{color:#9a4a10}.seg button[data-p="freddy"][aria-pressed="true"]{color:#1f4296}
+.tabs button{border:0;margin:0;border-radius:999px;padding:9px 20px}.tabs{justify-self:start}
+.btn,.chips button,.days button,.scale button,.feel button,.skipbtn{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border-top-color:rgba(255,255,255,.36);box-shadow:0 4px 0 rgba(0,0,0,.22),0 8px 16px -8px rgba(0,0,0,.5)}
+.btn:active,.chips button:active,.days button:active{transform:translateY(3px);box-shadow:none}
+.btn.primary{color:#06291f}
+.days button{border-radius:16px}
+.habit .box,.tok{border-radius:50%;background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.3),rgba(255,255,255,.06) 46%,rgba(0,0,0,.22));box-shadow:inset 0 -3px 6px rgba(0,0,0,.28),0 4px 9px rgba(0,0,0,.35)}
+.habit[aria-pressed="true"] .box{background:radial-gradient(circle at 34% 26%,#fff,var(--accent) 60%,#0d3b2e);color:#06231a;box-shadow:0 0 16px var(--accent)}
+.days button[aria-pressed="true"],.scale button[aria-pressed="true"],.feel button[aria-pressed="true"]{box-shadow:0 0 16px var(--accent)}
+.scale button[aria-pressed="true"],.feel button[aria-pressed="true"]{background:var(--accent);color:#06231a}
+.video .play{color:#06231a}
+.bar,.cons .track{height:12px;background:rgba(0,0,0,.32);box-shadow:inset 0 2px 4px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.1)}
+.bar i,.cons .track i{background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%)!important;box-shadow:0 0 14px currentColor}
+.maria .bar i{color:var(--maria)}.freddy .bar i{color:var(--freddy)}
+input,textarea,select{border-radius:12px!important}
+select option{color:#000}
+.chart .tip{background:#f1fbf6;color:#05221c}
 </style>
 </head>
 <body>
