@@ -1125,7 +1125,9 @@ function renderReminders(){
   const when=who==="freddy"?"before your run":"before you eat";
   const measured=loaded&&who===me?measures.some(m=>m.person===who&&m.date>=fri&&m.date<=week[6]):null;
   const spec=measureSpec(who,todayStr);
-  if(dow===4&&spec&&measured===false) add(null,"Measure this morning, "+name,"Do it "+when+". "+spec.what+" Log it in Today's numbers below.");
+  const fresh=loaded&&who===me&&freshDue(who,todayStr)&&!measures.some(m=>m.person===who&&m.date===todayStr);
+  if(fresh) add(null,"Fresh start check in, "+name,spec.sub+" Log it in Today's numbers below.");
+  else if(dow===4&&spec&&measured===false) add(null,"Measure this morning, "+name,"Do it "+when+". "+spec.what+" Log it in Today's numbers below.");
   if(dow===6){
     const am=new Date().getHours()<12;
     add(null,am?"Order groceries this morning":"Groceries ordered?",am?"Get the order in early so you can batch cook today and the week's dinners are ready.":"If the order didn't happen this morning, do it now so batch cooking still happens today.");
@@ -1187,7 +1189,15 @@ let goals={};
 const r2=x=>+(+x).toFixed(2);
 const MLABEL={waist:"Waist, narrowest (in)",belly:"Waist at belly button (in)",hips:"Hips, widest (in)",neck:"Neck (in)",chest:"Chest (in)",thigh:"Right thigh (in)",arm:"Right arm (in)",weight:"Weight (lb)",run3:"Time at 3 miles (min, like 28.5)",lift:"Push-ups, max in one set"};
 function weekNum(d){return Math.round((parse(weekDates(d)[0])-parse("2026-10-05"))/864e5/7)}
+// one time fresh start before 2027: full tape for both, open Dec 29 to 31 until saved
+const FRESH=["2026-12-29","2026-12-31"];
+function freshDue(p,d){return d>=FRESH[0]&&d<=FRESH[1]&&!measures.some(m=>m.person===p&&m.date>=FRESH[0]&&m.date<d)}
 function measureSpec(p,d){
+  if((p==="maria"||p==="freddy")&&freshDue(p,d)){
+    const f=p==="maria"?["waist","belly","hips","neck","chest","thigh","arm","weight","lift"]:["belly","neck","chest","hips","thigh","arm","weight"];
+    return {fields:f,title:"Fresh start check in",what:"Full tape and weight for your 2027 starting numbers."+(p==="maria"?" Push-up test too.":""),
+      sub:"First thing, before you eat"+(p==="freddy"?" and before F3":"")+". Full tape plus weight"+(p==="maria"?", then as many push-ups as you can in one set":"")+". These are your 2027 starting numbers."};
+  }
   const dow=(parse(d).getDay()+6)%7, wi=weekNum(d);
   if(p==="maria"&&dow===4){
     const full=wi%2===1, test=[0,4,8,11].includes(wi);
