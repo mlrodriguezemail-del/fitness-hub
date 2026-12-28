@@ -386,6 +386,8 @@ const DEFAULT_TARGETS={
   rewards:[{name:"Nice coffee machine",points:500},{name:"Dining room table",points:1500}]
 };
 const PEOPLE=["maria","freddy"];
+const WALK={k:"meditate",t:"10 minute meditation walk",d:"Outside, with your affirmation track"};
+const rowsFor=p=>p==="freddy"?[WALK,...HABITS]:HABITS;
 const MAXDAY=HABITS.length, MAXWEEK=MAXDAY*7;
 const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
@@ -624,8 +626,8 @@ function renderSleep(l){
       mk("s_out","Lights out tonight","lightsOut","time",null,outGet,outSet),
       mk("s_wake","Woke up this morning","wakeTime")));
   // Daily mindset check off (added 2026-12-22), kept in the meditate field Sofia's page already uses; not part of the Habit Cup points.
-  // Freddy: 10 minute meditation walk. Maria: devotional reading, attached to her morning affirmations.
-  const MIND={freddy:"10 minute meditation walk done today",maria:"Devotional reading done today (after morning affirmations)"};
+  // Maria: devotional reading, attached to her morning affirmations. Freddy's walk is in the habit list.
+  const MIND={maria:"Devotional reading done today (after morning affirmations)"};
   if(MIND[who]){
     const cb=el("input",{id:"s_med",type:"checkbox",disabled:!canWrite()});cb.checked=!!(l.h&&l.h.meditate);
     cb.addEventListener("change",()=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.h.meditate=cb.checked;saveLog(n)});
@@ -712,9 +714,10 @@ function render(){
   const hb=document.getElementById("habits"); hb.replaceChildren();
   const l=logOf(who,selDate); const tg=T(who,selDate);
   const di=week.indexOf(selDate);
-  for(const h of HABITS){
+  // Freddy checks his meditation walk here, above Protein (2026-12-28). Not part of the Habit Cup points.
+  for(const h of rowsFor(who)){
     const on=!!(l.h&&l.h[h.k]);
-    let desc=tg[h.k]||"";
+    let desc=h.d||tg[h.k]||"";
     if(h.k==="workout"&&tg.workoutByDay&&tg.workoutByDay[di]) desc=tg.workoutByDay[di]+". "+(tg.restNote||REST);
     if(h.k==="steps"&&tg.stepsByDay&&tg.stepsByDay[di]) desc=tg.stepsByDay[di].toLocaleString()+" steps today"+(tg.stepsNote?" ("+tg.stepsNote+")":"");
     hb.append(el("button",{class:"habit","aria-pressed":String(on),disabled:!canWrite(),onclick:()=>toggle(h.k)},
@@ -756,7 +759,7 @@ function render(){
     week.forEach((d,i)=>hr.append(el("th",{scope:"col",text:DOW[i]})));
     t.append(el("thead",null,hr));
     const tb=el("tbody");
-    for(const h of HABITS){
+    for(const h of rowsFor(p)){
       const r=el("tr",null,el("td",{text:h.t}));
       for(const d of week){const on=!!(logOf(p,d).h||{})[h.k];r.append(el("td",null,el("span",{class:"dot"+(on?" on":"")+(d>todayStr?" future":""),"aria-label":on?"done":"not done"})))}
       tb.append(r);
