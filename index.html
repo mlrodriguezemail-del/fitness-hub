@@ -880,6 +880,7 @@ function renderTraining(){
     for(let i=1;i<=10;i++){const b=el("button",{type:"button","aria-pressed":String(ses.feel===i),disabled:!canWrite()},String(i));b.addEventListener("click",()=>saveSes({feel:ses.feel===i?null:i}));fr.append(b)}
     if(day.kind==="run"){
       t.append(fr,runBox(l));
+      if(day.lifts&&day.lifts.length)t.append(liftBox(day,l));  // run days that also lift
     }else{
       if(day.lifts&&day.lifts.length)t.append(liftBox(day,l));
       const ta=el("textarea",{id:"t_note",disabled:!canWrite(),placeholder:day.kind==="strength"?"Anything that felt off, swaps you made":"Anything worth noting"});
@@ -891,7 +892,7 @@ function renderTraining(){
   if(selDate>todayStr)t.append(el("div",{class:"notice",text:"Looking ahead. You can log this once the day comes."}));
   const nd=addDays(selDate,1), nwi=Math.floor((parse(nd)-parse(plan.start))/864e5/7), ndi=(parse(nd).getDay()+6)%7;
   const nx=nwi>=0&&plan.weeks[nwi]&&plan.weeks[nwi].days[ndi];
-  if(nx)t.append(el("div",{class:"hrs",style:"border-top:1px solid var(--line);padding-top:8px",text:"Next day ("+parse(nd).toLocaleDateString(undefined,{weekday:"long"})+"): "+nx.title+(nx.time?", "+nx.time:"")+(nx.kind==="run"&&nx.detail?". "+nx.detail.split("Long run: ").pop():nx.video?". "+nx.video.label:"")}));
+  if(nx)t.append(el("div",{class:"hrs",style:"border-top:1px solid var(--line);padding-top:8px",text:"Next day ("+parse(nd).toLocaleDateString(undefined,{weekday:"long"})+"): "+nx.title+(nx.time?", "+nx.time:"")+(nx.kind==="run"&&nx.detail&&!nx.lifts?". "+nx.detail.split("Long run: ").pop():nx.video?". "+nx.video.label:"")}));
   box.append(t);
 }
 
@@ -1011,7 +1012,7 @@ function renderRunning(cbox,col,name){
   // planned moderate paces from the plan, one per week
   const tgt=[];
   plan.weeks.forEach((w,i)=>{const d=w.days[2],m=/at (\d+):(\d+)/.exec(d.detail||"");if(m)tgt.push({x:addDays(plan.start,i*7+2),y:Number(m[1])+Number(m[2])/60})});
-  cbox.append(chartPanel("Moderate run pace (Wednesdays)","The run that's meant to get faster. Lower is faster. Dashed line is the pace the plan calls for each week.",
+  cbox.append(chartPanel("Wednesday run pace","Your speed day, averaged over the whole run including warm up. Lower is faster.",
     lineChart({label:"moderate pace",series:[{name:"Actual",color:col,points:mod.map(r=>({x:r.date,y:r.pace}))},{name:"Plan",color:"var(--muted)",dashed:true,points:tgt}],fmt:fmtMin,fmtTip:v=>fmtMin(v)+"/mi",empty:"Fills in after Wednesday's run."})));
   const weeks=[];for(let d=PROGRAM_MONDAY;d<=todayStr;d=addDays(d,7))weeks.push(d);
   const wm=weeks.map(m=>({x:m,y:Math.round(runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((n,r)=>n+r.miles,0)*10)/10}));
