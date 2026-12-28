@@ -244,36 +244,21 @@ svg text{fill:var(--muted);font-size:11px;font-family:var(--body)}
 .rules p{margin:0}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
 
-/* 2027 look (matches the Rodriguez 2027 Hub), light mint green so we know we're in the Habit Cup */
-:root:root:root{color-scheme:light;--bg:#dcf7e6;--surface:rgba(255,255,255,.72);--sunk:rgba(20,110,70,.09);--ink:#0f3325;--muted:#43695a;--line:rgba(20,100,65,.18);
---pine:#157a52;--maria:#b85a12;--maria-soft:rgba(232,128,40,.18);--freddy:#2f55b8;--freddy-soft:rgba(70,110,220,.16);--good:#157a45;--warn:#9a6408}
-html:root{color-scheme:light;background:#dcf7e6}
-body{background:transparent;font-family:"Avenir Next",var(--body);min-height:100vh}
-body:before{content:"";position:fixed;inset:-8vmax;z-index:-2;background:radial-gradient(52vw 44vw at 6% -4%,rgba(120,232,170,.75),transparent 64%),radial-gradient(48vw 48vw at 104% 28%,rgba(110,214,205,.6),transparent 62%),radial-gradient(60vw 50vw at 26% 112%,rgba(195,235,120,.6),transparent 64%),linear-gradient(165deg,#eafcf1,#d6f5e2 45%,#c4eed4)}
-body:after{content:"";position:fixed;z-index:-1;width:190px;height:190px;right:-60px;top:-50px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 34% 28%,#fff,#a9efc9 30%,#4cc58c 70%,#2b9a6a);box-shadow:0 30px 60px rgba(20,110,70,.3);opacity:.65}
-.panel,.rem{background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(255,255,255,.62) 45%,rgba(255,255,255,.5));border:1px solid rgba(255,255,255,.9);border-bottom-color:rgba(20,100,65,.18);border-radius:26px;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:inset 0 1px 0 #fff,0 22px 44px -20px rgba(15,85,55,.4)}
-.train{border-color:var(--accent)}
-.player,.habit,.protein,.runbox,.video,.wt,.ms .tile,.note{border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 10px 20px -14px rgba(15,85,55,.45)}
-h1{background:linear-gradient(180deg,#23a06c,#0d5c3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(255,255,255,.9))}
-.seg,.tabs{background:rgba(20,110,70,.1);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:inset 0 3px 8px rgba(15,85,55,.14)}
-.seg button[aria-pressed="true"],.tabs button[aria-selected="true"]{background:linear-gradient(180deg,#fff,#eafaf0);color:#0d5c3d;box-shadow:0 3px 0 rgba(15,85,55,.2),0 10px 22px -8px rgba(15,85,55,.45)}
-.seg button[data-p="maria"][aria-pressed="true"]{color:#9a4a10}.seg button[data-p="freddy"][aria-pressed="true"]{color:#1f4296}
-.tabs button{border:0;margin:0;border-radius:999px;padding:9px 20px}.tabs{justify-self:start}
-.btn,.chips button,.days button,.scale button,.feel button,.skipbtn{background:linear-gradient(180deg,#fff,#eefbf3);box-shadow:0 3px 0 rgba(15,85,55,.18),0 8px 16px -10px rgba(15,85,55,.5)}
-.btn:active,.chips button:active,.days button:active{transform:translateY(3px);box-shadow:none}
-.btn.primary{background:var(--pine);color:#fff}
-.days button{border-radius:16px}
-.habit .box,.tok{border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff,#eefaf3 46%,#c9e8d7);box-shadow:inset 0 -3px 6px rgba(15,85,55,.18),0 4px 9px rgba(15,85,55,.22)}
-.habit[aria-pressed="true"] .box{background:radial-gradient(circle at 34% 26%,#fff,var(--accent) 60%,#0d3b2e);color:#fff;box-shadow:0 0 16px var(--accent)}
-.days button[aria-pressed="true"],.scale button[aria-pressed="true"],.feel button[aria-pressed="true"]{box-shadow:0 0 16px var(--accent)}
-.scale button[aria-pressed="true"],.feel button[aria-pressed="true"]{background:var(--accent);color:#fff}
-.video .play{color:#fff}
-.bar,.cons .track{height:12px;background:rgba(20,110,70,.13);box-shadow:inset 0 2px 4px rgba(15,85,55,.2),0 1px 0 #fff}
-.bar i,.cons .track i{background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%)!important;box-shadow:0 0 8px currentColor}
-.maria .bar i{color:var(--maria)}.freddy .bar i{color:var(--freddy)}
-input,textarea,select{border-radius:12px!important}
-select option{color:#000}
-.chart .tip{background:#0f3325;color:#fff}
+/* Copper 3D look, team colors, solid background */
+ .wrap>*,.pane>*,.pggrid>*,.panel>*{min-width:0}
+ @media (max-width:819px){.pggrid,.grid2{grid-template-columns:minmax(0,1fr)}}
+ .wrap,.pane{grid-template-columns:minmax(0,1fr)} .days button{min-width:0}
+ :root:root:root{color-scheme:light;--bg:#A0522D;--surface:#FAF6EF;--sunk:#efe6d6;--ink:#0C2C42;--muted:#6a5c50;--line:#e2d6c2;--pine:#0C2C42;--maria:#b8581a;--maria-soft:#f8e2cd;--freddy:#1f4f86;--freddy-soft:#dce6f2;--good:#217346;--warn:#9a6408}
+ html:root{color-scheme:light;background:#A0522D}
+ body{background:#A0522D;min-height:100vh}
+ header h1{color:#FAF6EF;text-shadow:0 3px 0 rgba(12,44,66,.55)} header .eyebrow,header .sub{color:#fbe7cf}
+ .seg,.tabs{background:#0C2C42;border:0;border-radius:999px;padding:4px;justify-self:start} .seg button,.tabs button{color:#d9e2ea;border:0;border-radius:999px;margin:0}
+ .seg button[aria-pressed="true"],.tabs button[aria-selected="true"]{background:#FAF6EF;color:#0C2C42;box-shadow:0 4px 0 #C9973A}
+ .panel,.rem,.notice{background:#FAF6EF;border:0;border-radius:20px;margin-bottom:7px;box-shadow:inset 0 2px 0 rgba(255,255,255,.95),0 7px 0 #0C2C42,0 22px 30px -8px rgba(0,0,0,.45)}
+ .player,.habit,.days button,.btn,.protein,.video,.runbox{border-radius:14px;box-shadow:0 4px 0 #d3c2a4}
+ .habit,.days button,.btn{background:#fff} .habit:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d3c2a4}
+ .habit[aria-pressed="true"]{background:var(--accent-soft)} .habit .box{border-radius:50%;box-shadow:inset 0 3px 5px rgba(0,0,0,.18)}
+ .bar{height:12px;box-shadow:inset 0 3px 5px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
