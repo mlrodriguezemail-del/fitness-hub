@@ -304,7 +304,7 @@ svg text{fill:var(--muted);font-size:11px;font-family:var(--body)}
 
     <section class="panel" aria-labelledby="rewH">
       <h2 id="rewH">Team rewards</h2>
-      <div class="sub">Every point either of you earns counts toward these.</div>
+      <div class="sub">Every point either of you earns counts. We'll pick a new team goal for 2027.</div>
       <div id="rewards"></div>
       <div style="margin-top:18px">
         <div class="eyebrow">How scoring works</div>
@@ -377,11 +377,21 @@ const DEFAULT_TARGETS={
     maria:{name:"Maria",protein:"120 g, about 4 palms",steps:"6,000 steps (adjusts after week 1)",workout:"Planned movement for the day",workoutByDay:["Group workout, 5am","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","Group workout, 5am","30 min walk, 5am, plus the 3pm walk","30 min walk or active family time","30 min walk or active family time"],treats:"Nothing outside the bank of 3. No chips or cookies at home",bed:"Heading to bed 8:00, lights out by 8:30",water:"80 oz, 4 bottles",treatBank:3,measure:"waist",measureLabel:"Narrowest waist",measureEvery:"Measure every other week, morning before eating"},
     freddy:{name:"Freddy",protein:"150 g, logged in the app (about 1,950 cal day)",steps:"10,000 steps, Apple Watch on",workout:"Planned movement for the day",workoutByDay:["Easy group run, keep it easy","Strength, lower body and core, 5am","Run with the pace buddy, moderate effort","Strength, upper or full body, 5am","Long run","F3, 7am","Pickup soccer"],restNote:"Wrecked? Drop a run for a 30 min walk, never strength or sleep. Every 4th week is a lighter week, fewer sets",treats:"Nothing outside the bank of 3. No afternoon pretzels or cookies, no 2am snacks. Tacos aren't treats",bed:"Heading to bed 8:00, lights out by 8:30, not optional",water:"100 oz",treatBank:3,measure:"belly",measureLabel:"Waist at belly button",measureEvery:"Measure Friday mornings before the run"}
   },
-  rewards:[{name:"Nice coffee machine",points:500},{name:"Dining room table",points:1500}]
+  rewards:[]
 };
 const PEOPLE=["maria","freddy"];
-const WALK={k:"meditate",t:"10 minute meditation walk",d:"Outside, with your affirmation track"};
-const rowsFor=p=>p==="freddy"?[WALK,...HABITS]:HABITS;
+// 2027 check offs above Protein (2026-12-28). None of these count toward the Habit Cup points.
+// The backend only stores the original habits and "meditate", so the others are saved as {n:"check:<key>"} entries in lifts.
+const UP={k:"up",t:"Up on time",d:"Up by 4:00 a.m. Checks itself when you enter your wake time"};
+const PHONES={k:"phones",t:"Phones down 6 to 8",d:"Phones away for the family every evening"};
+const EXTRA={
+  freddy:[{k:"meditate",t:"10 minute meditation walk",d:"Outside, with your affirmation track"},UP,PHONES],
+  maria:[{k:"amAff",t:"Morning affirmations",d:""},{k:"meditate",t:"Devotional reading",d:"After your morning affirmations"},{k:"pmAff",t:"Evening affirmations",d:""},UP,PHONES]
+};
+const rowsFor=p=>[...(EXTRA[p]||[]),...HABITS];
+const inLifts=k=>k==="up"||k==="phones"||k==="amAff"||k==="pmAff";
+const isOn=(l,k)=>inLifts(k)?(l.lifts||[]).some(x=>x.n==="check:"+k):!!(l.h&&l.h[k]);
+function setCheck(l,k,on){l.lifts=(l.lifts||[]).filter(x=>x.n!=="check:"+k);if(on)l.lifts.push({n:"check:"+k,w:null,f:"on"})}
 const MAXDAY=HABITS.length, MAXWEEK=MAXDAY*7;
 const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
@@ -605,6 +615,7 @@ function renderSleep(l){
       if(key==="steps"&&v!=null){const t=stepsTarget(who,selDate);if(t)n.h.steps=v>=t}
       // Lights out logged tonight scores tonight's Lights out habit.
       if(key==="lightsOut"){const tgt=bedTarget(who);const o=bedParts(n.bedTime).out;if(tgt!=null&&o)n.h.bed=minsAfterNoon(o)<=tgt;else if(!o)n.h.bed=false}
+      if(key==="wakeTime"){const g=/(\d{1,2}):(\d{2})/.exec(T(who).wake||"");if(g){const[h,m]=String(v||"99:99").split(":").map(Number);setCheck(n,"up",h*60+m<=Number(g[1])*60+Number(g[2]))}}
       saveLog(n);
     });
     return el("label",{for:id},lab,inp);
@@ -619,14 +630,6 @@ function renderSleep(l){
       mk("s_up","Heading to bed tonight","headToBed","time",null,upGet,upSet),
       mk("s_out","Lights out tonight","lightsOut","time",null,outGet,outSet),
       mk("s_wake","Woke up this morning","wakeTime")));
-  // Daily mindset check off (added 2026-12-22), kept in the meditate field; not part of the Habit Cup points.
-  // Maria: devotional reading, attached to her morning affirmations. Freddy's walk is in the habit list.
-  const MIND={maria:"Devotional reading done today (after morning affirmations)"};
-  if(MIND[who]){
-    const cb=el("input",{id:"s_med",type:"checkbox",disabled:!canWrite()});cb.checked=!!(l.h&&l.h.meditate);
-    cb.addEventListener("change",()=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.h.meditate=cb.checked;saveLog(n)});
-    box.append(el("label",{for:"s_med",style:"display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;font-weight:600"},cb,MIND[who]));
-  }
   const notes=el("div",{style:"display:grid;gap:4px"});
   if(st&&l.steps!=null)notes.append(el("div",{class:"hrs",style:"color:"+(l.steps>=st?"var(--good)":"var(--muted)"),text:l.steps>=st?"✓ Steps goal hit ("+st.toLocaleString()+").":(st-l.steps).toLocaleString()+" steps short of "+st.toLocaleString()+"."}));
   const h=sleepHrs(who,selDate);
@@ -664,7 +667,7 @@ function saveLog(l){
 function toggle(k){
   if(!canWrite())return;
   const l=JSON.parse(JSON.stringify(logOf(who,selDate)));
-  l.h=l.h||{}; l.h[k]=!l.h[k]; l.person=who; l.date=selDate;
+  l.h=l.h||{}; if(inLifts(k))setCheck(l,k,!isOn(l,k)); else l.h[k]=!l.h[k]; l.person=who; l.date=selDate;
   saveLog(l);
 }
 function treat(delta){
@@ -709,7 +712,7 @@ function render(){
   const di=week.indexOf(selDate);
   // Freddy checks his meditation walk here, above Protein (2026-12-28). Not part of the Habit Cup points.
   for(const h of rowsFor(who)){
-    const on=!!(l.h&&l.h[h.k]);
+    const on=isOn(l,h.k);
     let desc=h.d||tg[h.k]||"";
     if(h.k==="workout"&&tg.workoutByDay&&tg.workoutByDay[di]) desc=tg.workoutByDay[di]+". "+(tg.restNote||REST);
     if(h.k==="steps"&&tg.stepsByDay&&tg.stepsByDay[di]) desc=tg.stepsByDay[di].toLocaleString()+" steps today"+(tg.stepsNote?" ("+tg.stepsNote+")":"");
@@ -754,7 +757,7 @@ function render(){
     const tb=el("tbody");
     for(const h of rowsFor(p)){
       const r=el("tr",null,el("td",{text:h.t}));
-      for(const d of week){const on=!!(logOf(p,d).h||{})[h.k];r.append(el("td",null,el("span",{class:"dot"+(on?" on":"")+(d>todayStr?" future":""),"aria-label":on?"done":"not done"})))}
+      for(const d of week){const on=isOn(logOf(p,d),h.k);r.append(el("td",null,el("span",{class:"dot"+(on?" on":"")+(d>todayStr?" future":""),"aria-label":on?"done":"not done"})))}
       tb.append(r);
     }
     t.append(tb);
@@ -841,14 +844,14 @@ function liftBox(day,l){
       wi,fs,skipBtn));
   }
   if(can){
-    const any=Object.keys(saved).length>0;
+    const any=Object.keys(saved).some(k=>!k.startsWith("check:"));
     const btn=el("button",{class:"btn primary",type:"button"},any?"Update weights":"Save weights");
     btn.addEventListener("click",()=>{
       const lifts=rows.map(([lift,wi,fs,isSkip])=>isSkip()?{n:lift.n,w:null,f:"skip"}:{n:lift.n,w:wi.value===""?null:Number(wi.value),f:fs.value||null}).filter(x=>x.w!=null||x.f);
       if(!lifts.length){setStatus("Enter at least one weight, or mark the ones you didn't do.");return}
       const missing=rows.filter(([lift,wi,fs,isSkip])=>!isSkip()&&wi.value===""&&!fs.value).map(r=>r[0].n);
       setStatus("");
-      const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.lifts=lifts;
+      const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.lifts=lifts.concat((n.lifts||[]).filter(x=>x.n.startsWith("check:")));
       if(document.activeElement)document.activeElement.blur();
       document.getElementById("training").dataset.dirty="";
       saveLog(n);
