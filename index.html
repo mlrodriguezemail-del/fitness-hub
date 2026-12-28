@@ -1126,6 +1126,7 @@ function renderReminders(){
   const measured=loaded&&who===me?measures.some(m=>m.person===who&&m.date>=fri&&m.date<=week[6]):null;
   const spec=measureSpec(who,todayStr);
   const fresh=loaded&&who===me&&freshDue(who,todayStr)&&!measures.some(m=>m.person===who&&m.date===todayStr);
+  if(loaded&&who===me&&todayStr===addDays(FRESH[0],-1)) add(null,"Tomorrow morning: fresh start check in, "+name,"Before you eat"+(who==="freddy"?" and before F3":"")+": weight and full tape"+(who==="maria"?", then max push-ups in one set":"")+". The boxes to log it open here tomorrow.");
   if(fresh) add(null,"Fresh start check in, "+name,spec.sub+" Log it in Today's numbers below.");
   else if(dow===4&&spec&&measured===false) add(null,"Measure this morning, "+name,"Do it "+when+". "+spec.what+" Log it in Today's numbers below.");
   if(dow===6){
