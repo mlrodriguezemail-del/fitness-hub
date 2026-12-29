@@ -411,7 +411,10 @@ const API="https://script.google.com/macros/s/AKfycbyHb6fbHWC6hP8u9egMTXx08RD2Rl
 let me=null, loaded=false;
 function canWrite(){return loaded&&me===who&&selDate<=todayStr}
 let token=null;
-try{const q=new URLSearchParams(location.search).get("u");if(q){localStorage.setItem("habitcup.u",q);token=q}else token=localStorage.getItem("habitcup.u")}catch(e){token=new URLSearchParams(location.search).get("u")}
+try{let q=new URLSearchParams(location.search).get("u");const had=localStorage.getItem("habitcup.u");
+  // opening the other person's link must never silently turn this phone into theirs
+  if(q&&had&&q!==had&&!confirm("This phone is already set up with a different personal link. Switch it to the link you just opened? Only say OK if that link is yours."))q=null;
+  if(q){localStorage.setItem("habitcup.u",q);token=q}else token=had}catch(e){token=new URLSearchParams(location.search).get("u")}
 let measures=[];      // private rows for current viewer
 const todayStr=iso(new Date());
 let selDate=todayStr;
