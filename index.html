@@ -404,7 +404,8 @@ const MAXDAY=HABITS.length, MAXWEEK=MAXDAY*7;
 const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
 let who="maria";
-try{const s=localStorage.getItem("habitcup.who"); if(PEOPLE.includes(s)) who=s;}catch(e){}
+// opening from a personal link always starts on your own tab, not the last one viewed
+try{if(new URLSearchParams(location.search).get("u"))localStorage.removeItem("habitcup.who");const s=localStorage.getItem("habitcup.who"); if(PEOPLE.includes(s)) who=s;}catch(e){}
 let targets=DEFAULT_TARGETS;
 let logs={};          // id -> data
 const API="https://script.google.com/macros/s/AKfycbyHb6fbHWC6hP8u9egMTXx08RD2RlC-yWAsksWm-edut-d5-kktoGjGSz_6dCb9F1sISA/exec";
