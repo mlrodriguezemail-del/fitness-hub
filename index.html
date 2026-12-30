@@ -772,7 +772,39 @@ function render(){
 // running: time strings like 30:37 or 1:02:15 <-> minutes
 function parseTime(s){if(!s)return null;const p=String(s).trim().split(":").map(Number);if(p.some(isNaN))return null;if(p.length===3)return p[0]*60+p[1]+p[2]/60;if(p.length===2)return p[0]+p[1]/60;if(p.length===1)return p[0];return null}
 function fmtClock(min){if(min==null||!isFinite(min))return"";let s=Math.round(min*60);const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);s-=m*60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")}
-function runBox(l){
+// A 1 to 10 "how it felt" row. Days with a run and lifting get one for each (2026-12-30).
+// The lifting rating stays in session.feel; the run rating on those days is saved as a check:runfeel entry in lifts.
+function feelRow(label,value,onPick){
+  const fr=el("div",{class:"feel",role:"group","aria-label":label},el("span",{class:"eyebrow",style:"margin-right:6px",text:label}));
+  let cur=value;
+  const bs=[];
+  for(let i=1;i<=10;i++){const b=el("button",{type:"button","aria-pressed":String(cur===i),disabled:!canWrite()},String(i));
+    b.addEventListener("click",()=>{cur=cur===i?null:i;bs.forEach((x,j)=>x.setAttribute("aria-pressed",String(cur===j+1)));onPick(cur)});
+    bs.push(b);fr.append(b)}
+  return fr;
+}
+const runFeelOf=l=>{const x=(l.lifts||[]).find(e=>e.n==="check:runfeel");return x?x.w:null};
+// Today's movement checks itself once everything the plan asks for is logged: the run, and every lift
+// (a weight, a rating or "Didn't do"). It only turns the box on, so a hand check is never removed.
+function movementDone(day,l){
+  const lifts=day.lifts||[], run=day.kind==="run";
+  if(!run&&!lifts.length)return false;
+  if(run&&!(l.run&&l.run.miles>0&&l.run.time))return false;
+  return lifts.every(x=>(l.lifts||[]).some(e=>e.n===x.n));
+}
+// Saving one half must not wipe what's typed but not yet saved in the other half.
+function saveHalf(n,day,own){
+  const box=document.getElementById("training");
+  const key=e=>e.id||e.getAttribute("aria-label");
+  const typed=[...box.querySelectorAll("input,select")].filter(e=>!own.contains(e)&&e.value!=="").map(e=>[key(e),e.value]);
+  if(movementDone(day,n))n.h.workout=true;
+  box.dataset.dirty="";
+  if(document.activeElement)document.activeElement.blur();
+  saveLog(n);
+  for(const [k,v] of typed){const e=[...box.querySelectorAll("input,select")].find(x=>key(x)===k);
+    if(e&&e.value!==v){e.value=v;box.dataset.dirty="1";e.dispatchEvent(new Event("input",{bubbles:true}))}}
+}
+function runBox(l,day){
   const run=l.run||{};
   const wrap=el("div",{class:"runbox"});
   const mi=el("input",{id:"r_miles",type:"number",step:"0.01",inputmode:"decimal",placeholder:"3.02",value:run.miles!=null?String(run.miles):"",disabled:!canWrite()});
@@ -791,9 +823,7 @@ function runBox(l){
     setStatus("");
     const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};
     n.run={miles:m,time:fmtClock(t),pace:fmtClock(t/m)};
-    document.getElementById("training").dataset.dirty="";
-    if(document.activeElement)document.activeElement.blur();
-    saveLog(n);
+    saveHalf(n,day,wrap);
   });
   wrap.append(el("div",{class:"eyebrow",text:"Your run"}),
     el("div",{class:"runrow"},el("label",{for:"r_miles"},"Miles",mi),el("label",{for:"r_min"},"Minutes",tmM),el("label",{for:"r_sec"},"Seconds",tmS),el("div",{class:"runpacewrap"},el("span",{text:"Pace"}),pace)),
@@ -847,9 +877,7 @@ function liftBox(day,l){
       const missing=rows.filter(([lift,wi,fs,isSkip])=>!isSkip()&&wi.value===""&&!fs.value).map(r=>r[0].n);
       setStatus("");
       const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.lifts=lifts.concat((n.lifts||[]).filter(x=>x.n.startsWith("check:")));
-      if(document.activeElement)document.activeElement.blur();
-      document.getElementById("training").dataset.dirty="";
-      saveLog(n);
+      saveHalf(n,day,wrap);
       if(missing.length)setStatus("Saved. Left blank: "+missing.join(", ")+". Tap \"Didn't do\" for any that weren't in today's workout.");
     });
     wrap.append(el("div",null,btn,any?el("span",{class:"hint",style:"margin-left:10px;color:var(--good);font-size:13px",text:"✓ Saved"}):null),
@@ -896,17 +924,24 @@ function renderTraining(){
   if(!pre&&selDate<=todayStr){
     const l=logOf(who,selDate), ses=l.session||{};
     const saveSes=patch=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.session=Object.assign({},n.session||{},patch);saveLog(n)};
-    const fr=el("div",{class:"feel",role:"group","aria-label":"How it felt"},el("span",{class:"eyebrow",style:"margin-right:6px",text:"How it felt"}));
-    for(let i=1;i<=10;i++){const b=el("button",{type:"button","aria-pressed":String(ses.feel===i),disabled:!canWrite()},String(i));b.addEventListener("click",()=>saveSes({feel:ses.feel===i?null:i}));fr.append(b)}
+    const hasLifts=!!(day.lifts&&day.lifts.length);
     if(day.kind==="run"){
-      t.append(fr,runBox(l));
-      if(day.lifts&&day.lifts.length)t.append(liftBox(day,l));  // run days that also lift
+      const saveRunFeel=v=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.lifts=(n.lifts||[]).filter(x=>x.n!=="check:runfeel");if(v!=null)n.lifts.push({n:"check:runfeel",w:v,f:"on"});saveLog(n)};
+      const rb=runBox(l,day);
+      rb.append(hasLifts?feelRow("How the run felt",runFeelOf(l),saveRunFeel):feelRow("How the run felt",ses.feel,v=>saveSes({feel:v})));
+      t.append(rb);
+      if(hasLifts){const lb=liftBox(day,l);lb.append(feelRow("How the lifting felt",ses.feel,v=>saveSes({feel:v})));t.append(lb)}  // run days that also lift
     }else{
+      const fr=feelRow("How it felt",ses.feel,v=>saveSes({feel:v}));
       if(day.lifts&&day.lifts.length)t.append(liftBox(day,l));
       const ta=el("textarea",{id:"t_note",disabled:!canWrite(),placeholder:day.kind==="strength"?"Anything that felt off, swaps you made":"Anything worth noting"});
       ta.value=ses.note||"";
       ta.addEventListener("change",()=>{saveSes({note:ta.value});ta.blur()});
       t.append(fr,el("label",{class:"tnote",for:"t_note"},"Session notes",ta));
+    }
+    if(day.kind==="run"||hasLifts){
+      const what=day.kind==="run"?(hasLifts?"your run and your lifting are both":"your run is"):"your lifting is";
+      t.append(el("div",{class:"hrs",text:movementDone(day,l)&&l.h&&l.h.workout?"✓ All logged, so Today's movement is checked.":"Today's movement checks itself once "+what+" saved."}));
     }
   }
   if(selDate>todayStr)t.append(el("div",{class:"notice",text:"Looking ahead. You can log this once the day comes."}));
@@ -1005,7 +1040,7 @@ function runsFor(p){
     const wi=Math.floor(daysBetween(plan.start,l.date)/7),di=(parse(l.date).getDay()+6)%7;
     const day=plan.weeks[wi]&&plan.weeks[wi].days[di];
     const m=day&&/at (\d+):(\d+)/.exec(day.detail||"");
-    out.push({date:l.date,miles:l.run.miles,min:t,pace:t/l.run.miles,type:di===0?"Easy":di===2?"Moderate":di===4?"Long":"Run",target:m?Number(m[1])+Number(m[2])/60:null,feel:l.session&&l.session.feel});
+    out.push({date:l.date,miles:l.run.miles,min:t,pace:t/l.run.miles,type:di===0?"Easy":di===2?"Moderate":di===4?"Long":"Run",target:m?Number(m[1])+Number(m[2])/60:null,feel:runFeelOf(l)!=null?runFeelOf(l):(day&&day.lifts&&day.lifts.length?null:l.session&&l.session.feel)});
   }
   return out.sort((a,b)=>a.date<b.date?-1:1);
 }
