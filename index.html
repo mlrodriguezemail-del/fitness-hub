@@ -514,9 +514,12 @@ function addCalPro(dc,dp){
   if(tgt&&n.protein>=tgt)n.h.protein=true; else if(tgt&&dp<0&&n.protein<tgt)n.h.protein=false;
   saveLog(n);
 }
+// Only hold a redraw while someone is typing. A tapped button can keep focus, which used to leave
+// the total and the Undo button stale (2026-12-30).
+function typingIn(box){const a=document.activeElement;return box.contains(a)&&a.tagName==="INPUT"}
 function renderCalories(l){
   const box=document.getElementById("calories");
-  if(box.contains(document.activeElement))return;
+  if(typingIn(box))return;
   box.replaceChildren();
   const cal=l.cal||0, cr=calRange(who), tg=calTarget(who), can=canWrite();
   const over=cr&&cal>cr.max, left=tg!=null?tg-cal:null;
@@ -533,7 +536,7 @@ function renderCalories(l){
 }
 function renderProtein(l){
   const box=document.getElementById("protein");
-  if(box.contains(document.activeElement))return;
+  if(typingIn(box))return;
   box.replaceChildren();
   const pro=l.protein||0, tgt=proteinTarget(who);
   box.append(...meter("Protein today",pro,tgt,"g",tgt?(pro>=tgt?"Target hit ✓":(tgt-pro)+" g to go"):"",false));
@@ -555,7 +558,7 @@ function setWater(total,added){
 }
 function renderWater(l){
   const box=document.getElementById("water");
-  if(box.contains(document.activeElement))return;
+  if(typingIn(box))return;
   box.replaceChildren();
   const tot=l.water||0, tgt=waterTarget(who), can=canWrite();
   const b=el("div",{class:"bar"});const i=el("i");i.style.width=(tgt?Math.min(100,Math.round(tot/tgt*100)):0)+"%";b.append(i);
