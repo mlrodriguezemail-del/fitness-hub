@@ -787,20 +787,21 @@ function feelRow(label,value,onPick){
   return fr;
 }
 const runFeelOf=l=>{const x=(l.lifts||[]).find(e=>e.n==="check:runfeel");return x?x.w:null};
-// Today's movement checks itself once everything the plan asks for is logged: the run, and every lift
-// (a weight, a rating or "Didn't do"). It only turns the box on, so a hand check is never removed.
-function movementDone(day,l){
-  const lifts=day.lifts||[], run=day.kind==="run";
-  if(!run&&!lifts.length)return false;
-  if(run&&!(l.run&&l.run.miles>0&&l.run.time))return false;
-  return lifts.every(x=>(l.lifts||[]).some(e=>e.n===x.n));
+// Today's movement checks itself as soon as any of the workout is logged: how it felt, the run time,
+// or a weight or rating for a lift (2027-01-02). Every kind of day, F3 and soccer included.
+// It only turns the box on, so a hand check is never removed.
+function movementLogged(l){
+  if(l.session&&l.session.feel!=null)return true;
+  if(l.run&&l.run.miles>0&&l.run.time)return true;
+  return (l.lifts||[]).some(e=>e.n==="check:runfeel"||(!e.n.startsWith("check:")&&e.f!=="skip"));
 }
+function markMovement(n){if(movementLogged(n))n.h.workout=true;return n}
 // Saving one half must not wipe what's typed but not yet saved in the other half.
 function saveHalf(n,day,own){
   const box=document.getElementById("training");
   const key=e=>e.id||e.getAttribute("aria-label");
   const typed=[...box.querySelectorAll("input,select")].filter(e=>!own.contains(e)&&e.value!=="").map(e=>[key(e),e.value]);
-  if(movementDone(day,n))n.h.workout=true;
+  markMovement(n);
   box.dataset.dirty="";
   if(document.activeElement)document.activeElement.blur();
   saveLog(n);
@@ -926,10 +927,10 @@ function renderTraining(){
   if(day.tips&&day.tips.length){const ul=el("ul",{class:"tips"});for(const x of day.tips)ul.append(el("li",{text:x}));t.append(ul)}
   if(!pre&&selDate<=todayStr){
     const l=logOf(who,selDate), ses=l.session||{};
-    const saveSes=patch=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.session=Object.assign({},n.session||{},patch);saveLog(n)};
+    const saveSes=patch=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.session=Object.assign({},n.session||{},patch);saveLog(patch.feel!=null?markMovement(n):n)};
     const hasLifts=!!(day.lifts&&day.lifts.length);
     if(day.kind==="run"){
-      const saveRunFeel=v=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.lifts=(n.lifts||[]).filter(x=>x.n!=="check:runfeel");if(v!=null)n.lifts.push({n:"check:runfeel",w:v,f:"on"});saveLog(n)};
+      const saveRunFeel=v=>{const n=JSON.parse(JSON.stringify(logOf(who,selDate)));n.person=who;n.date=selDate;n.h=n.h||{};n.lifts=(n.lifts||[]).filter(x=>x.n!=="check:runfeel");if(v!=null)n.lifts.push({n:"check:runfeel",w:v,f:"on"});saveLog(v!=null?markMovement(n):n)};
       const rb=runBox(l,day);
       rb.append(hasLifts?feelRow("How the run felt",runFeelOf(l),saveRunFeel):feelRow("How the run felt",ses.feel,v=>saveSes({feel:v})));
       t.append(rb);
@@ -942,10 +943,7 @@ function renderTraining(){
       ta.addEventListener("change",()=>{saveSes({note:ta.value});ta.blur()});
       t.append(fr,el("label",{class:"tnote",for:"t_note"},"Session notes",ta));
     }
-    if(day.kind==="run"||hasLifts){
-      const what=day.kind==="run"?(hasLifts?"your run and your lifting are both":"your run is"):"your lifting is";
-      t.append(el("div",{class:"hrs",text:movementDone(day,l)&&l.h&&l.h.workout?"✓ All logged, so Today's movement is checked.":"Today's movement checks itself once "+what+" saved."}));
-    }
+    t.append(el("div",{class:"hrs",text:movementLogged(l)&&l.h&&l.h.workout?"✓ Logged, so Today's movement is checked.":"Today's movement checks itself when you save how it felt, your run or your weights."}));
   }
   if(selDate>todayStr)t.append(el("div",{class:"notice",text:"Looking ahead. You can log this once the day comes."}));
   const nd=addDays(selDate,1), nwi=Math.floor((parse(nd)-parse(plan.start))/864e5/7), ndi=(parse(nd).getDay()+6)%7;
